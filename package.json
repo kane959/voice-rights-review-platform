@@ -6,6 +6,7 @@
     "dev": "python start_demo.py --no-browser",
     "check": "node scripts/check-static.mjs",
     "test:audio": "node scripts/check-audio.mjs",
+    "test:browser": "node scripts/browser-regression.mjs",
     "chain:check": "node scripts/check-chain.mjs",
     "chain:deploy": "node scripts/deploy.mjs"
   },
@@ -13,5 +14,8 @@
     "dotenv": "^16.4.7",
     "ethers": "6.15.0",
     "solc": "^0.8.30"
+  },
+  "devDependencies": {
+    "playwright": "^1.62.1"
   }
 }
