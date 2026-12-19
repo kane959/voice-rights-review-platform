@@ -5,12 +5,12 @@ import path from 'node:path';
 const root = process.cwd();
 const requiredFiles = [
   'index.html', 'app.js', 'audio.js', 'registry.js', 'styles.css',
-  'role-portraits.webp', 'contracts/VoiceRightsRegistry.sol',
+  'role-portraits.webp', 'media-hash-worker.js', 'scripts/browser-regression.mjs', 'contracts/VoiceRightsRegistry.sol',
   'artifacts/VoiceRightsRegistry.json', 'monad-config.json',
 ];
 const sourceFiles = [
-  'app.js', 'audio.js', 'registry.js',
-  'scripts/check-chain.mjs', 'scripts/deploy.mjs', 'scripts/check-static.mjs',
+  'app.js', 'audio.js', 'media-hash-worker.js', 'registry.js',
+  'scripts/check-chain.mjs', 'scripts/deploy.mjs', 'scripts/check-static.mjs', 'scripts/browser-regression.mjs',
 ];
 
 for (const relative of requiredFiles) {

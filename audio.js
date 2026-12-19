@@ -45,7 +45,23 @@ export const findAudio = id => audioTransaction('readonly', store => store.get(i
 export const removeAudio = id => audioTransaction('readwrite', store => store.delete(id));
 
 export async function fingerprint(file) {
-  return sha256(await validateAudioFile(file).arrayBuffer());
+  const validated = validateAudioFile(file);
+  if (typeof Worker === 'undefined') return sha256(await validated.arrayBuffer());
+  return new Promise((resolve, reject) => {
+    const worker = new Worker(new URL('./media-hash-worker.js', import.meta.url), { type: 'module' });
+    const finish = (callback) => {
+      worker.onmessage = null;
+      worker.onerror = null;
+      worker.terminate();
+      callback();
+    };
+    worker.onmessage = (event) => {
+      if (event.data?.ok) finish(() => resolve(event.data.hash));
+      else finish(() => reject(new Error(event.data?.error || '音频指纹计算失败')));
+    };
+    worker.onerror = () => finish(() => reject(new Error('音频指纹 Worker 启动失败')));
+    worker.postMessage(validated);
+  });
 }
 
 export function sampleAudio(version) {
