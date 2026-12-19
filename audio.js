@@ -1,11 +1,25 @@
 import { sha256 } from './registry.js';
 
+export const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+const AUDIO_EXTENSION = /\.(wav|mp3|m4a|aac|ogg|flac|opus|webm)$/i;
+
+export function validateAudioFile(file) {
+  if (!file?.size) throw new Error('请选择非空音频文件');
+  if (file.size > MAX_AUDIO_BYTES) throw new Error('音频文件不能超过 100 MB');
+  const mime = String(file.type ?? '').toLowerCase();
+  const hasAudioMime = mime.startsWith('audio/');
+  const hasAudioExtension = AUDIO_EXTENSION.test(String(file.name ?? ''));
+  if (!hasAudioMime && !hasAudioExtension) throw new Error('请选择音频文件');
+  return file;
+}
+
 async function openAudioStore() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open('voice-rights-audio', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('submissions');
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(new Error('无法打开浏览器音频存储'));
+    request.onblocked = () => reject(new Error('音频存储正在被其他页面占用，请关闭重复页面后重试'));
   });
 }
 
@@ -16,23 +30,22 @@ async function audioTransaction(mode, operation) {
       const transaction = database.transaction('submissions', mode);
       const request = operation(transaction.objectStore('submissions'));
       transaction.oncomplete = () => resolve(request.result);
-      transaction.onabort = () => reject(new Error('音频读写失败，请检查浏览器空间后重试'));
+      const fail = () => reject(new Error('音频读写失败，请检查浏览器空间后重试'));
+      transaction.onabort = fail;
+      transaction.onerror = fail;
+      request.onerror = fail;
     });
   } finally {
     database.close();
   }
 }
 
-export const storeAudio = (id, file) => audioTransaction('readwrite', store => store.put(file, id));
+export const storeAudio = (id, file) => audioTransaction('readwrite', store => store.put(validateAudioFile(file), id));
 export const findAudio = id => audioTransaction('readonly', store => store.get(id));
 export const removeAudio = id => audioTransaction('readwrite', store => store.delete(id));
 
 export async function fingerprint(file) {
-  if (!file?.size) throw new Error('请选择非空音频文件');
-  if (file.type && !file.type.startsWith('audio/') && !/\.(wav|mp3|m4a|aac|ogg|flac|opus|webm)$/i.test(file.name)) {
-    throw new Error('请选择音频文件');
-  }
-  return sha256(await file.arrayBuffer());
+  return sha256(await validateAudioFile(file).arrayBuffer());
 }
 
 export function sampleAudio(version) {
