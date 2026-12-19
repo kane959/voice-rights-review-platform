@@ -78,6 +78,7 @@ try {
   await page.locator('#audio-preview').waitFor({ state: 'visible' });
 
   await page.locator('#verify-other').click();
+  await page.getByText('文件不匹配', { exact: true }).waitFor({ state: 'visible' });
   assert.match(await page.locator('#verify-result').innerText(), /文件不匹配/);
   console.log('Browser regression passed: preview, Worker hash, invalid audio, receipt match and mismatch.');
 } finally {
