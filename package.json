@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "python start_demo.py --no-browser",
     "check": "node scripts/check-static.mjs",
+    "test:audio": "node scripts/check-audio.mjs",
     "chain:check": "node scripts/check-chain.mjs",
     "chain:deploy": "node scripts/deploy.mjs"
   },

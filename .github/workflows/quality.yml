@@ -27,3 +27,6 @@ jobs:
 
       - name: Run static checks
         run: npm run check
+
+      - name: Run audio boundary tests
+        run: npm run test:audio

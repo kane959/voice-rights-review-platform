@@ -217,6 +217,15 @@ function uploadZone(id, label, file) {
   </div>`;
 }
 
+function audioPreview(label, hint = '') {
+  if (!mediaUrl) return '';
+  return `<div class="audio-preview">
+    <audio id="audio-preview" controls preload="metadata" src="${mediaUrl}" aria-label="${escapeHtml(label)}"></audio>
+    <p class="hint">${escapeHtml(hint)}</p>
+    <p id="audio-preview-error" class="hint error-text" hidden role="alert">当前浏览器无法预览这份音频，请下载文件后使用本地播放器检查。</p>
+  </div>`;
+}
+
 function authorizationPage() {
   return `<div class="grid">
     <form class="card pad" id="authorize-form">
@@ -266,6 +275,7 @@ function submissionPage() {
       ${isLocal() ? `<div class="party-fields">${field('producer', '提交方', submitDraft.producer)}</div>` : ''}
       ${scopeFields(submitDraft)}
       ${uploadZone('submit-audio', '选择送审音频', pendingAudio?.file)}
+      ${pendingAudio ? audioPreview('待送审音频', '送审前先确认音频可以正常播放。') : ''}
       ${pendingAudio ? detail('SHA-256 文件指纹', pendingAudio.hash, true) : ''}
       <div class="actions"><button class="btn copper" type="submit">正式送审</button>
         ${isLocal() ? '<button class="btn ghost" id="load-sample" type="button">载入演示样音</button>' : ''}
@@ -303,8 +313,7 @@ function reviewPage() {
         <div class="script-meta">台词版本 ${escapeHtml(current.document.scope.version)}</div>
         <div class="script-text">${escapeHtml(current.document.scope.script)}</div>
       </div>
-      ${reviewAudio ? `<audio controls preload="metadata" src="${mediaUrl}" aria-label="送审原音频"></audio>
-        <p class="hint">已核对试听文件的指纹。${reviewAudio.name?.startsWith('演示样音-') ? '演示样音是提示声。' : ''}</p>`
+      ${reviewAudio ? `${audioPreview('送审原音频', `已核对试听文件的指纹。${reviewAudio.name?.startsWith('演示样音-') ? '演示样音是提示声。' : ''}`)}`
         : uploadZone('review-audio', '导入送审原音频')}
       ${status ? `<div class="detail-grid">
         ${detail('审核决定', approved ? '已通过' : '已驳回')}${detail('审核人', current.decision.reviewer)}
@@ -349,7 +358,7 @@ function verificationPage() {
       ${documentPicker('receipt', receipt?.id, '选择交付回执')}
       ${importControl('receipt', '导入审核方的回执')}
       <p class="hint">${isLocal() ? '当前查询本机浏览器里的演示账本。' : '当前查询配置的 Monad 合约，核验无需连接钱包。'}</p>
-      ${receipt ? uploadZone('verify-audio', '选择要核验的音频', verifyAudio?.file) : '<div class="empty">请选择或导入一份交付回执。</div>'}
+      ${receipt ? `${uploadZone('verify-audio', '选择要核验的音频', verifyAudio?.file)}${verifyAudio ? audioPreview('收到的待核验音频', '核验使用文件指纹，试听仅用于人工确认。') : ''}` : '<div class="empty">请选择或导入一份交付回执。</div>'}
       ${isLocal() && receipt ? `<div class="actions">
         <button class="btn ghost" id="verify-original">用送审原件核验</button>
         <button class="btn ghost" id="verify-other">用另一份样音核验</button>
@@ -411,7 +420,10 @@ function workspacePage(current) {
 
 function render() {
   if (mediaUrl) URL.revokeObjectURL(mediaUrl);
-  mediaUrl = page === 'review' && reviewAudio ? URL.createObjectURL(reviewAudio) : null;
+  const previewFile = page === 'submit' && pendingAudio?.file
+    || page === 'review' && reviewAudio
+    || page === 'verify' && verifyAudio?.file;
+  mediaUrl = previewFile ? URL.createObjectURL(previewFile) : null;
   const current = PAGES[page];
   app.innerHTML = `
     <header class="site-header">
@@ -540,6 +552,10 @@ function bindEvents() {
     configOpen = !configOpen;
     event.currentTarget.setAttribute('aria-expanded', String(configOpen));
     document.getElementById('network-settings').hidden = !configOpen;
+  });
+  listen('audio-preview', 'error', () => {
+    const fallback = document.getElementById('audio-preview-error');
+    if (fallback) fallback.hidden = false;
   });
   bindForm('network-form', form => {
     const address = form.elements.address.value.trim();
