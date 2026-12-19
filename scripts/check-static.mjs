@@ -9,7 +9,7 @@ const requiredFiles = [
   'artifacts/VoiceRightsRegistry.json', 'monad-config.json',
 ];
 const sourceFiles = [
-  'app.js', 'audio.js', 'registry.js',
+  'app.js', 'audio.js', 'media-hash-worker.js', 'registry.js',
   'scripts/check-chain.mjs', 'scripts/deploy.mjs', 'scripts/check-static.mjs',
 ];
 
