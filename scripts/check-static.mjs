@@ -5,7 +5,7 @@ import path from 'node:path';
 const root = process.cwd();
 const requiredFiles = [
   'index.html', 'app.js', 'audio.js', 'registry.js', 'styles.css',
-  'role-portraits.webp', 'contracts/VoiceRightsRegistry.sol',
+  'role-portraits.webp', 'media-hash-worker.js', 'contracts/VoiceRightsRegistry.sol',
   'artifacts/VoiceRightsRegistry.json', 'monad-config.json',
 ];
 const sourceFiles = [
